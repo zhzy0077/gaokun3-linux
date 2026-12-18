@@ -1445,6 +1445,8 @@
 
 &iris {
 	firmware-name = "qcom/sc8280xp/HUAWEI/gaokun3/qcvss8280.mbn";
+	/* Include encoder streams 0x2a04 and 0x2e04 alongside 0x2a00 and 0x2e00. */
+	iommus = <&apps_smmu 0x2a00 0x404>;
 
 	status = "okay";
 	video-firmware {
