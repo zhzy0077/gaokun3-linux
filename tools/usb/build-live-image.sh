@@ -111,7 +111,7 @@ mapfile -t kernels < <(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d \
     -name '*-gaokun3-el2*' -printf '%f\n')
 [[ ${#kernels[@]} == 1 ]]
 krel=${kernels[0]}
-mkdir -p /usr/share/gaokun3 /usr/share/anaconda/post-scripts
+mkdir -p /usr/share/gaokun3
 printf '%s\n' "$krel" > /usr/share/gaokun3/live-kernel-release
 rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE}.%{ARCH}\n' \
     kernel-gaokun3-el2 kernel-modules-gaokun3-el2 linux-firmware-gaokun3 \
@@ -122,7 +122,11 @@ dracut --force --no-hostonly --no-hostonly-cmdline \
     --add dmsquash-live --add-drivers 'erofs overlay' \
     --kver "$krel" /tmp/gaokun-live-initrd.img
 
-cat > /usr/share/anaconda/post-scripts/90-gaokun3-boot.ks <<'POST'
+# Fedora 45 distributes the initial Kickstart to Runtime before loading post-scripts/.
+defaults=/usr/share/anaconda/interactive-defaults.ks
+test -f "$defaults"
+cat >> "$defaults" <<'POST'
+
 %post --interpreter=/bin/bash --erroronfail --log=/root/gaokun3-boot.log
 set -euo pipefail
 krel=$(cat /usr/share/gaokun3/live-kernel-release)
@@ -147,7 +151,27 @@ sync -f /boot/efi
 %end
 POST
 
-python3 -c 'from pykickstart.parser import KickstartParser; from pykickstart.version import makeVersion; p=KickstartParser(makeVersion("F45")); p.readKickstart("/usr/share/anaconda/post-scripts/90-gaokun3-boot.ks"); assert len(p.handler.scripts) == 1'
+python3 - "$defaults" <<'CHECK_KICKSTART'
+import sys
+from pyanaconda.modules.boss.kickstart_manager.kickstart_manager import (
+    SplitKickstartParser, VALID_SECTIONS_ANACONDA,
+)
+from pyanaconda.modules.runtime.kickstart import RuntimeKickstartSpecification
+from pykickstart.constants import KS_SCRIPT_POST
+from pykickstart.parser import KickstartParser
+from pykickstart.version import makeVersion
+
+elements = SplitKickstartParser(makeVersion(), valid_sections=VALID_SECTIONS_ANACONDA).split(sys.argv[1])
+runtime = elements.get_and_process_elements(
+    commands=[], sections=list(RuntimeKickstartSpecification.sections), addons=[]
+)
+parser = KickstartParser(makeVersion())
+parser.readKickstartFromString(elements.get_kickstart_from_elements(runtime))
+scripts = [s for s in parser.handler.scripts
+           if s.type == KS_SCRIPT_POST and s.logfile == "/root/gaokun3-boot.log"]
+if len(scripts) != 1 or not scripts[0].inChroot or not scripts[0].errorOnFail:
+    sys.exit("Expected one mandatory Gaokun %post in Anaconda Runtime's Kickstart")
+CHECK_KICKSTART
 lsinitrd -m /tmp/gaokun-live-initrd.img > /tmp/gaokun-live-initrd.modules
 lsinitrd /tmp/gaokun-live-initrd.img > /tmp/gaokun-live-initrd.files
 grep -xq dmsquash-live /tmp/gaokun-live-initrd.modules
@@ -165,7 +189,7 @@ dtb=sc8280xp-huawei-gaokun3-el2.dtb
 [[ -f $work/root/usr/lib/modules/$krel/dtb/qcom/$dtb ]]
 [[ -s $work/root/tmp/gaokun-live-initrd.img ]]
 [[ -x $work/root/usr/libexec/gaokun3/kernel-setup ]]
-grep -q '^%post ' "$work/root/usr/share/anaconda/post-scripts/90-gaokun3-boot.ks"
+grep -q '^%post .*--log=/root/gaokun3-boot.log$' "$work/root/usr/share/anaconda/interactive-defaults.ks"
 
 cp "$work/root/tmp/gaokun-live-initrd.img" "$work/gaokun-live-initrd.img"
 rm -f "$work/root/tmp/gaokun-live-initrd.img"
@@ -246,7 +270,7 @@ cmp "$new_erofs" "$work/media/LiveOS/squashfs.img"
 [[ -s $work/media/gaokun/$dtb ]]
 [[ -s $work/media/LiveOS/squashfs.img ]]
 grep -q 'root=live:LABEL=GAOKUNLIVE' "$work/media/loader/entries/gaokun-live.conf"
-grep -q '^%post ' "$work/root/usr/share/anaconda/post-scripts/90-gaokun3-boot.ks"
+grep -q '^%post .*--log=/root/gaokun3-boot.log$' "$work/root/usr/share/anaconda/interactive-defaults.ks"
 sync
 umount "$work/media"
 fsck.fat -n "${target_loop}p1"

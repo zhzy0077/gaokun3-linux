@@ -32,7 +32,7 @@ Launch **Install Fedora** from the Live desktop and complete the normal Fedora 4
 
 For a dual-boot system, select the internal disk, use its unallocated space, and preserve the existing Windows partitions. Give the Fedora EFI System Partition at least 1 GiB when creating a new ESP. The default Anaconda storage layouts supported by the packaged `kernel-setup` helper include ext4, Btrfs and LUKS UUID roots.
 
-At installation completion, leave the USB inserted until Anaconda has finished its post-installation tasks. The `90-gaokun3-boot.ks` snippet runs automatically in the installed target and performs these operations:
+Leave the USB inserted until Anaconda has finished its post-installation tasks. The image builder appends the Gaokun `%post` section to `/usr/share/anaconda/interactive-defaults.ks` so Fedora 45's Runtime service receives it during initial Kickstart parsing. It runs in the installed target and performs these operations:
 
 - derives the installed root UUID and kernel command line;
 - generates the host-only Gaokun initramfs;
