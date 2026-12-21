@@ -12,7 +12,7 @@ Source0:        @SOURCE_NAME@
 Provides:       kernel = %{version}-%{release}
 Requires(posttrans): dracut
 Requires(posttrans): systemd
-Requires(posttrans): gaokun3-boot-integration >= 3
+Requires(posttrans): gaokun3-boot-integration >= 4
 Requires(preun): systemd
 
 %description

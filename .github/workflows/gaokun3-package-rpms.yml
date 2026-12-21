@@ -6,7 +6,7 @@ on:
       kernel_tag:
         description: Linux kernel tag
         required: true
-        default: "v7.3.6"
+        default: "v7.4"
       build_el2:
         description: Build extra -gaokun3-el2 kernel packages
         required: true
@@ -63,6 +63,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Check boot defaults and board imports
+        run: |
+          python3 tools/boot/test-kernel-setup.py
+          python3 tools/kernel/test-import-board-files.py
 
       - name: Read reviewed kernel source
         id: kernel_source

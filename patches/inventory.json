@@ -1,7 +1,7 @@
 {
   "upstream_repository": "gregkh/linux",
-  "upstream_tag": "v7.3.6",
-  "upstream_commit": "1a0388846138eda9f6eb4258ff227a223afc2f52",
+  "upstream_tag": "v7.4",
+  "upstream_commit": "87b69755cfd30f028f8f8822a7f1ea88036f7d88",
   "original_repo_commit": "95845f7",
   "active": [
     {
@@ -113,15 +113,6 @@
       "sha256": "28d95a8f8292b33d62b5ce102bd31131ff49c2196b88b1530d3ea8ec93fa64b5"
     },
     {
-      "id": "others/0002",
-      "path": "patches/others/0002-drm-panel-himax-hx83121a-enable-DSC-by-default.patch",
-      "category": "policy",
-      "code_fact": "只把已存在 enable_dsc 参数的默认值置 true；实现和开关均在 upstream，补丁用于默认显示策略。",
-      "source": "drivers/gpu/drm/panel/panel-himax-hx83121a.c:enable_dsc",
-      "evidence": "one-line default; Kbuild",
-      "sha256": "008a37be7484402ab716b78616eb26b7f6384ee6c3167623b677427552a3d5a7"
-    },
-    {
       "id": "others/0003",
       "path": "patches/others/0003-Input-touchscreen-add-Himax-HX83121A-SPI-driver.patch",
       "category": "enablement",
@@ -137,16 +128,7 @@
       "code_fact": "补齐 UCSI 初始化 work 重试、EC sideband ACK、端口及 mux/HPD 状态同步；这些调用仍不在基线驱动中。",
       "source": "drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c",
       "evidence": "control-flow; UCSI regression",
-      "sha256": "042448b688536415278594681e26d64fc9bfbb2891387ee4c87752fd8d79969f"
-    },
-    {
-      "id": "others/0005",
-      "path": "patches/others/0005-drm-msm-dpu-fix-DSC-timing-width-truncation.patch",
-      "category": "fix",
-      "code_fact": "Linux 7.3.6 已向上取整；改用 dce_bytes_per_line 计算 DSC width，保留 fractional bpp 和 slice padding，与 DSI timing 一致。",
-      "source": "drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c:drm_mode_to_intf_timing_params",
-      "evidence": "arithmetic; Kbuild",
-      "sha256": "2f9b6416e6be43755b81a873c28c15d7d5d69c6147934d0d3c368470b0d78650"
+      "sha256": "43ecf61a47b8aa1db5b8fb6a282673363594befac6c53e5cb8ba9e6446025c9a"
     },
     {
       "id": "others/0007",
@@ -236,25 +218,25 @@
       "code_fact": "force Type-C 重配置保留 clocks/regulator votes，普通 init/final exit 保留原生命周期；v7.3 新 aon_toggle 初始化必须在跳转前执行。",
       "source": "drivers/phy/qualcomm/phy-qcom-qmp-combo.c:com_init/com_exit",
       "evidence": "native resource tests; current-kernel USB A/B pending",
-      "sha256": "eca6cd390efa4bf66ee3ae925269ce67de568fc3223268e577332558a25d61e8"
+      "sha256": "78475ecb5b67b3cdbeb2c9d46887d7d7b1f07c295d5632b96b5ad143efcd75e2"
     },
     {
       "id": "others/0017",
-      "path": "patches/others/0017-platform-arm64-huawei-gaokun-ec-set-wakeup-source-pr.patch",
-      "category": "enablement",
-      "code_fact": "以 EC IRQ 注册 wake source，配合 enable GPIO 和 PM 回调顺序；EC 是本机合盖/电池/Type-C 事件入口。",
-      "source": "drivers/platform/arm64/huawei-gaokun-ec.c:probe/suspend/resume",
-      "evidence": "DT/consumer; Kbuild",
-      "sha256": "8cecd8ee7a75da50cf054c37e931e8f0d700a3c708cbe0ed93e12971f52e6c99"
+      "path": "patches/others/0017-power-supply-huawei-gaokun-suppress-adapter-wakeups.patch",
+      "category": "fix",
+      "code_fact": "I2C_CLIENT_WAKE initializes EC wakeup from wakeup-source. Set no_wakeup_source before registering the adapter so neither power supply duplicates EC wake events.",
+      "source": "drivers/i2c/i2c-core-of.c; drivers/i2c/i2c-core-base.c; drivers/power/supply/huawei-gaokun-battery.c:gaokun_psy_probe",
+      "evidence": "Gaokun3 EC DT and I2C probe path; suspend hardware retest pending",
+      "sha256": "2a681fb3623a8c151cb018d3724974b02cf0ca5f8eca6d2db436c90837848f7b"
     },
     {
       "id": "media/0004",
       "path": "patches/media/0004-media-iris-Gaokun-EL2-firmware-and-restart.patch",
       "category": "enablement",
-      "code_fact": "EL2 firmware_direct=1 时创建独立 firmware IOMMU device，加载 OEM 镜像并写 VPU2 reset；沿用 7.3.6 的 firmware-name 选择和 probe 初始化的 HFI descriptor，普通路径使用 upstream PAS，移除时由上游取消 error work。",
+      "code_fact": "EL2 firmware_direct=1 时创建独立 firmware IOMMU device，加载 OEM 镜像并写 VPU2 reset；复用 7.4 的 iris_load_firmware 和 iris_detect_firmware 选择镜像并识别 HFI 版本，普通路径使用 upstream PAS，移除时由上游取消 error work。",
       "source": "drivers/media/platform/qcom/iris/iris_firmware.c:iris_direct_load",
       "evidence": "runtime opt-in; Kbuild; new-baseline decode pending",
-      "sha256": "d76a6ffad3c0d5b195014bc608d38ccb3657f6f4cc4b774e8ec028ade09c6294"
+      "sha256": "ff60148ed734907a1c8051b48cb7194fe39ef8017d256148c80c50143ed06962"
     },
     {
       "id": "media/0005",
@@ -263,7 +245,7 @@
       "code_fact": "metadata_idx 在 input 环回后被 output fallback 直接用作数组索引；原函数边界复现。另保留 Gen1 空 EOS、scratch 替换和 stopped-state/IRQ teardown 修复。",
       "source": "drivers/media/platform/qcom/iris/iris_common.c; iris_buffer.c; iris_vdec.c; iris_core.c",
       "evidence": "native timestamp before/after; Kbuild; lifecycle hardware pending",
-      "sha256": "d4f43fce757b7f00484fda95fc28e366ce556cad9e740ac63fcfde11440f15f9"
+      "sha256": "2286399adb3993bca1e4ca8755de1016f8c63630f7d37922089ff68faf106ff8"
     },
     {
       "id": "others/0018",
@@ -281,7 +263,7 @@
       "code_fact": "先注册接收 IRQ 再 kick 远端，避免 DSP 立即回应时本端尚无 handler。",
       "source": "drivers/soc/qcom/smp2p.c:qcom_smp2p_probe",
       "evidence": "call ordering; Kbuild",
-      "sha256": "3c5c378b3d533f14497f6be544589de90fee948896f66d8484314bf7573f51a6"
+      "sha256": "e5bca46291dc769644b1c47436661bd2ae4b5b96f40e497960008c3aa16b8eab"
     },
     {
       "id": "el2/0002",
@@ -299,7 +281,7 @@
       "code_fact": "固定长度 SMEM name 未必 NUL 结尾；strncmp 上界为 SMP2P_MAX_ENTRY_NAME，避免 strcmp 越界读。",
       "source": "drivers/soc/qcom/smp2p.c:qcom_smp2p_notify_in",
       "evidence": "bounds/control-flow",
-      "sha256": "25a9b5979b92cf29e52663d8214251b16ae891946db341612d0e7a3b9135a4af"
+      "sha256": "3137b84b8b1a4038ee78bfc27293b93b92fd69806f4d80ecf1461516e94ed05d"
     },
     {
       "id": "el2/0004",
@@ -308,7 +290,7 @@
       "code_fact": "将 name 改 char[] 并去掉栈拷贝；单独不增加设备能力，为 0005 的原位条目复用提供实现结构。",
       "source": "drivers/soc/qcom/smp2p.c:SMEM entries",
       "evidence": "dependency of el2/0005",
-      "sha256": "6f01e637dbce053a15e45e4d7b343b2c86a79803aa4ef75b3848d4015824ed43"
+      "sha256": "6e5a87c98dca6769a54ad66c36d8487ff600adfcf2f9718a309408973a0840a8"
     },
     {
       "id": "el2/0005",
@@ -317,7 +299,7 @@
       "code_fact": "按旧 SMEM header/entry name 复用条目，保留初始 inbound 和 SSR ACK 状态；避免 attach 时重新分配 boot firmware 的 entry。",
       "source": "drivers/soc/qcom/smp2p.c:qcom_smp2p_scan/outbound_entry",
       "evidence": "SMEM data-flow; Kbuild",
-      "sha256": "75c326aa1d71bec67defb3115af0a5ce3b90829a84f82edc7e3f0fdeb81b6ce9"
+      "sha256": "9fc7c997bec8f694b191234c72e93cd2c3dab2bcc27a3db10eee356b0e911903"
     },
     {
       "id": "el2/0007",
@@ -434,7 +416,7 @@
       "code_fact": "IRQ read error 向 probe 传播；有效 offline 与读取失败分别处理。附带日志用于观察同一状态机，尚保留。",
       "source": "drivers/remoteproc/qcom_q6v5.c; qcom_q6v5_pas.c; drivers/soc/qcom/smp2p.c",
       "evidence": "native 64 level/error cases",
-      "sha256": "d4ded69e326f038ebe86835dc8b6b16c4082a38211071dfedd0c0938641920f0"
+      "sha256": "6ea25d515b773586ed12a4be2d974c74dc649b2adfda418396fcc9cc994822ec"
     },
     {
       "id": "el2/0024",
@@ -443,7 +425,7 @@
       "code_fact": "仅 no-reset 且映射返回 ENODEV 时在 probe 内等待，预算 100ms；有效 offline 不强制改成 running。等待机制通过测试，100ms 对所有启动是否足够尚待实测。",
       "source": "drivers/remoteproc/qcom_q6v5_pas.c:qcom_pas_read_boot_state",
       "evidence": "native delayed mappings/timeouts; hardware A/B pending",
-      "sha256": "4c6c86159ee4f30751af3f54f548ce3e489aa394325e28f605d49c38d209e9af"
+      "sha256": "70ca66a9eb2d5276b9aceb26046a6c3de59704de0be8a466c1ce2161b93a7917"
     },
     {
       "id": "el2/0025",
@@ -489,6 +471,15 @@
       "source": "drivers/tee/qcomtee/shm.c:qcomtee_shm_register",
       "evidence": "Gaokun3 EL2: HLOS mode 的 GPFS listener 完成原厂 TA 录入、匹配、拒绝与重启后匹配；SELinux Enforcing。",
       "sha256": "c06087010647d3fd81d100e89b864c95d1f89fc382caa2f11dfe447f2a882f4f"
+    },
+    {
+      "id": "others/0023",
+      "path": "patches/others/0023-nvmem-qcom-spmi-sdam-account-for-register-offset.patch",
+      "category": "fix",
+      "code_fact": "SDAM data starts at 0x40. Include that offset in the NVMEM provider size so the 4-byte RTC cell at 0xbc fits in the 128-byte data region. Keep sdam_is_valid() bounds unchanged.",
+      "source": "drivers/nvmem/qcom-spmi-sdam.c:sdam_probe; drivers/nvmem/core.c; sc8280xp-huawei-gaokun3.dts:rtc_offset",
+      "evidence": "Gaokun3 EL2 v7.4 exposed 128 bytes and reading rtc-offset@bc returned -ERANGE. rtc-pm8xxx failed to probe. The same cell worked on v7.3.6.",
+      "sha256": "68d31f5a6a013f73ae06582d3d8b63d2926d0a8caae39bcc4a2ae58f5a01fc7c"
     }
   ],
   "removed": [
@@ -557,6 +548,18 @@
       "former_path": "patches/0099-arm64-gaokun3-import-local-dts-and-defconfig.patch",
       "decision": "replace-with-authoritative-board-files",
       "code_fact": "Builds import dts/*.dts, dts/*.dtsi and defconfig/gaokun3_defconfig directly through tools/kernel/import-board-files.py. CPU model change retained in others/0020."
+    },
+    {
+      "id": "others/0002",
+      "former_path": "patches/others/0002-drm-panel-himax-hx83121a-enable-DSC-by-default.patch",
+      "decision": "use-upstream",
+      "code_fact": "Use the upstream panel_himax_hx83121a.enable_dsc parameter in live and installed boot entries, preserving explicit overrides."
+    },
+    {
+      "id": "others/0005",
+      "former_path": "patches/others/0005-drm-msm-dpu-fix-DSC-timing-width-truncation.patch",
+      "decision": "use-upstream",
+      "code_fact": "For both Gaokun3 dual-DSI modes, one 800-pixel slice at 8 bpp and 8 bpc gives 267 clocks per link with upstream DIV_ROUND_UP. No fractional bpp or slice padding."
     }
   ]
 }

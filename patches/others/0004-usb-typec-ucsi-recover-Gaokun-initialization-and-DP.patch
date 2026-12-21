@@ -11,11 +11,11 @@ pending port updates, including early events.
 
 Signed-off-by: zhzy0077 <zhzy0077@users.noreply.github.com>
 ---
- drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c | 320 ++++++++++++--------
+ drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c | 320 +++++++++++++++++-----------
  1 file changed, 196 insertions(+), 124 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
-index 57b37fc..512ef07 100644
+index 54e5b60..2e35bfe 100644
 --- a/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 +++ b/drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c
 @@ -8,7 +8,6 @@
@@ -345,10 +345,10 @@ index 57b37fc..512ef07 100644
 +	if (!num_ports || num_ports > GAOKUN_UCSI_MAX_PORTS)
 +		return -EINVAL;
 +	uec->num_ports = num_ports;
- 	uec->ports = devm_kcalloc(dev, num_ports, sizeof(*uec->ports),
- 				  GFP_KERNEL);
+ 	uec->ports = devm_kzalloc_objs(dev, *uec->ports, num_ports);
  	if (!uec->ports)
-@@ -423,7 +448,6 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
+ 		return -ENOMEM;
+@@ -422,7 +447,6 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
  		ucsi_port->ccx = USBC_CCX_NONE;
  		ucsi_port->idx = i;
  		ucsi_port->ucsi = uec;
@@ -356,7 +356,7 @@ index 57b37fc..512ef07 100644
  		spin_lock_init(&ucsi_port->lock);
  	}
  
-@@ -435,9 +459,9 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
+@@ -434,9 +458,9 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
  			return ret;
  		}
  
@@ -369,7 +369,7 @@ index 57b37fc..512ef07 100644
  		}
  
  		ucsi_port = &uec->ports[port];
-@@ -454,6 +478,12 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
+@@ -453,6 +477,12 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
  					     "failed to acquire mode-switch for port: %d\n",
  					     port);
  		}
@@ -382,7 +382,7 @@ index 57b37fc..512ef07 100644
  	}
  	for (i = 0; i < num_ports; i++) {
  		if (!uec->ports[i].bridge)
-@@ -469,27 +499,71 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
+@@ -468,27 +498,71 @@ static int gaokun_ucsi_ports_init(struct gaokun_ucsi *uec)
  
  static void gaokun_ucsi_register_worker(struct work_struct *work)
  {
@@ -466,7 +466,7 @@ index 57b37fc..512ef07 100644
  }
  
  static int gaokun_ucsi_probe(struct auxiliary_device *adev,
-@@ -510,6 +584,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
+@@ -509,6 +583,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
  	uec->nb.notifier_call = gaokun_ucsi_notify;
  
  	INIT_DELAYED_WORK(&uec->work, gaokun_ucsi_register_worker);
@@ -474,7 +474,7 @@ index 57b37fc..512ef07 100644
  
  	ret = gaokun_ucsi_ports_init(uec);
  	if (ret)
-@@ -523,7 +598,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
+@@ -522,7 +597,7 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
  	auxiliary_set_drvdata(adev, uec);
  
  	/* EC can't handle UCSI properly in the early stage */
@@ -483,7 +483,7 @@ index 57b37fc..512ef07 100644
  
  	return 0;
  }
-@@ -531,16 +606,13 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
+@@ -530,16 +605,13 @@ static int gaokun_ucsi_probe(struct auxiliary_device *adev,
  static void gaokun_ucsi_remove(struct auxiliary_device *adev)
  {
  	struct gaokun_ucsi *uec = auxiliary_get_drvdata(adev);
@@ -503,6 +503,3 @@ index 57b37fc..512ef07 100644
  
  	ucsi_destroy(uec->ucsi);
  }
--- 
-2.56.0
-
