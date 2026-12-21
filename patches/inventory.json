@@ -489,6 +489,15 @@
       "source": "drivers/tee/qcomtee/shm.c:qcomtee_shm_register",
       "evidence": "Gaokun3 EL2: HLOS mode 的 GPFS listener 完成原厂 TA 录入、匹配、拒绝与重启后匹配；SELinux Enforcing。",
       "sha256": "c06087010647d3fd81d100e89b864c95d1f89fc382caa2f11dfe447f2a882f4f"
+    },
+    {
+      "id": "others/0023",
+      "path": "patches/others/0023-nvmem-qcom-spmi-sdam-account-for-register-offset.patch",
+      "category": "fix",
+      "code_fact": "SDAM data starts at 0x40. Include that offset in the NVMEM provider size so the 4-byte RTC cell at 0xbc fits in the 128-byte data region. Keep sdam_is_valid() bounds unchanged.",
+      "source": "drivers/nvmem/qcom-spmi-sdam.c:sdam_probe; drivers/nvmem/core.c; sc8280xp-huawei-gaokun3.dts:rtc_offset",
+      "evidence": "Gaokun3 EL2 v7.4 exposed 128 bytes and reading rtc-offset@bc returned -ERANGE. rtc-pm8xxx failed to probe. The same cell worked on v7.3.6.",
+      "sha256": "68d31f5a6a013f73ae06582d3d8b63d2926d0a8caae39bcc4a2ae58f5a01fc7c"
     }
   ],
   "removed": [
