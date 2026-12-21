@@ -64,6 +64,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Check boot defaults and board imports
+        run: |
+          python3 tools/boot/test-kernel-setup.py
+          python3 tools/kernel/test-import-board-files.py
+
       - name: Read reviewed kernel source
         id: kernel_source
         run: |

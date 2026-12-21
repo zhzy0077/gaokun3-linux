@@ -96,7 +96,7 @@ def target_cmdline():
 def boot_cmdline(cmdline, el2):
     # Include defaults when upgrading an existing /etc/kernel/cmdline.
     # Explicit administrator values (including allow_probe=0) win.
-    defaults = ['tpm_qcom_qsee.allow_probe=1']
+    defaults = ['tpm_qcom_qsee.allow_probe=1', 'panel_himax_hx83121a.enable_dsc=1']
     if el2:
         defaults.append('qcom_iris.firmware_direct=1')
     keys = {arg.split('=', 1)[0].replace('-', '_') for arg in shlex.split(cmdline)}

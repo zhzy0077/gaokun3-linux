@@ -113,15 +113,6 @@
       "sha256": "28d95a8f8292b33d62b5ce102bd31131ff49c2196b88b1530d3ea8ec93fa64b5"
     },
     {
-      "id": "others/0002",
-      "path": "patches/others/0002-drm-panel-himax-hx83121a-enable-DSC-by-default.patch",
-      "category": "policy",
-      "code_fact": "只把已存在 enable_dsc 参数的默认值置 true；实现和开关均在 upstream，补丁用于默认显示策略。",
-      "source": "drivers/gpu/drm/panel/panel-himax-hx83121a.c:enable_dsc",
-      "evidence": "one-line default; Kbuild",
-      "sha256": "008a37be7484402ab716b78616eb26b7f6384ee6c3167623b677427552a3d5a7"
-    },
-    {
       "id": "others/0003",
       "path": "patches/others/0003-Input-touchscreen-add-Himax-HX83121A-SPI-driver.patch",
       "category": "enablement",
@@ -138,15 +129,6 @@
       "source": "drivers/usb/typec/ucsi/ucsi_huawei_gaokun.c",
       "evidence": "control-flow; UCSI regression",
       "sha256": "43ecf61a47b8aa1db5b8fb6a282673363594befac6c53e5cb8ba9e6446025c9a"
-    },
-    {
-      "id": "others/0005",
-      "path": "patches/others/0005-drm-msm-dpu-fix-DSC-timing-width-truncation.patch",
-      "category": "fix",
-      "code_fact": "Linux 7.3.6 已向上取整；改用 dce_bytes_per_line 计算 DSC width，保留 fractional bpp 和 slice padding，与 DSI timing 一致。",
-      "source": "drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c:drm_mode_to_intf_timing_params",
-      "evidence": "arithmetic; Kbuild",
-      "sha256": "2f9b6416e6be43755b81a873c28c15d7d5d69c6147934d0d3c368470b0d78650"
     },
     {
       "id": "others/0007",
@@ -240,12 +222,12 @@
     },
     {
       "id": "others/0017",
-      "path": "patches/others/0017-platform-arm64-huawei-gaokun-ec-set-wakeup-source-pr.patch",
-      "category": "enablement",
-      "code_fact": "以 EC IRQ 注册 wake source，配合 enable GPIO 和 PM 回调顺序；EC 是本机合盖/电池/Type-C 事件入口。",
-      "source": "drivers/platform/arm64/huawei-gaokun-ec.c:probe/suspend/resume",
-      "evidence": "DT/consumer; Kbuild",
-      "sha256": "8cecd8ee7a75da50cf054c37e931e8f0d700a3c708cbe0ed93e12971f52e6c99"
+      "path": "patches/others/0017-power-supply-huawei-gaokun-suppress-adapter-wakeups.patch",
+      "category": "fix",
+      "code_fact": "I2C_CLIENT_WAKE initializes EC wakeup from wakeup-source. Set no_wakeup_source before registering the adapter so neither power supply duplicates EC wake events.",
+      "source": "drivers/i2c/i2c-core-of.c; drivers/i2c/i2c-core-base.c; drivers/power/supply/huawei-gaokun-battery.c:gaokun_psy_probe",
+      "evidence": "Gaokun3 EC DT and I2C probe path; suspend hardware retest pending",
+      "sha256": "2a681fb3623a8c151cb018d3724974b02cf0ca5f8eca6d2db436c90837848f7b"
     },
     {
       "id": "media/0004",
@@ -566,6 +548,18 @@
       "former_path": "patches/0099-arm64-gaokun3-import-local-dts-and-defconfig.patch",
       "decision": "replace-with-authoritative-board-files",
       "code_fact": "Builds import dts/*.dts, dts/*.dtsi and defconfig/gaokun3_defconfig directly through tools/kernel/import-board-files.py. CPU model change retained in others/0020."
+    },
+    {
+      "id": "others/0002",
+      "former_path": "patches/others/0002-drm-panel-himax-hx83121a-enable-DSC-by-default.patch",
+      "decision": "use-upstream",
+      "code_fact": "Use the upstream panel_himax_hx83121a.enable_dsc parameter in live and installed boot entries, preserving explicit overrides."
+    },
+    {
+      "id": "others/0005",
+      "former_path": "patches/others/0005-drm-msm-dpu-fix-DSC-timing-width-truncation.patch",
+      "decision": "use-upstream",
+      "code_fact": "For both Gaokun3 dual-DSI modes, one 800-pixel slice at 8 bpp and 8 bpc gives 267 clocks per link with upstream DIV_ROUND_UP. No fractional bpp or slice padding."
     }
   ]
 }
