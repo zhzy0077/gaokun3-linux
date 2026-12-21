@@ -5,12 +5,15 @@ Subject: [PATCH] media: iris: support Gaokun EL2 firmware boot
 
 Opt in with qcom_iris.firmware_direct=1 on the Gaokun EL2 boot entry. Map firmware through its own IOMMU device using the validated Venus VPU2 reset sequence.
 
-Use the same firmware name as the normal PAS path. Linux 7.3.6 reverted
-firmware autodetection and already cancels error work on driver removal.
+Share firmware selection and generation detection with the PAS path.
 Decoder lifecycle fixes are maintained separately in media/0005.
 ---
+ drivers/media/platform/qcom/iris/iris_core.h     |   3 +
+ drivers/media/platform/qcom/iris/iris_firmware.c | 151 +++++++++++++++++++++++
+ 2 files changed, 154 insertions(+)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_core.h b/drivers/media/platform/qcom/iris/iris_core.h
-index 3e4cf652b..676a33417 100644
+index 3e4cf65..676a334 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.h
 +++ b/drivers/media/platform/qcom/iris/iris_core.h
 @@ -125,6 +125,9 @@ struct iris_core {
@@ -24,24 +27,24 @@ index 3e4cf652b..676a33417 100644
  	struct platform_inst_fw_cap		inst_fw_caps_dec[INST_FW_CAP_MAX];
  	struct platform_inst_fw_cap		inst_fw_caps_enc[INST_FW_CAP_MAX];
 diff --git a/drivers/media/platform/qcom/iris/iris_firmware.c b/drivers/media/platform/qcom/iris/iris_firmware.c
-index ea9654dd6..95f6d5417 100644
+index 21f57d3..2499604 100644
 --- a/drivers/media/platform/qcom/iris/iris_firmware.c
 +++ b/drivers/media/platform/qcom/iris/iris_firmware.c
-@@ -4,6 +4,11 @@
+@@ -3,6 +3,11 @@
+  * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
   */
  
- #include <linux/firmware.h>
 +#include <linux/iommu.h>
 +#include <linux/moduleparam.h>
 +#include <linux/of_device.h>
 +#include <linux/platform_device.h>
 +#include <linux/sizes.h>
+ #include <linux/firmware.h>
  #include <linux/firmware/qcom/qcom_pas.h>
  #include <linux/firmware/qcom/qcom_scm.h>
- #include <linux/of_address.h>
-@@ -17,6 +22,132 @@
- 
- #define MAX_FIRMWARE_NAME_SIZE	128
+@@ -171,6 +176,139 @@ static void iris_detect_firmware(struct iris_core *core, const char *fw_name,
+ 	core->iris_firmware_desc = desc;
+ }
  
 +static bool firmware_direct;
 +module_param(firmware_direct, bool, 0444);
@@ -86,10 +89,12 @@ index ea9654dd6..95f6d5417 100644
 +	core->direct_fw_dev = NULL;
 +}
 +
-+static int iris_direct_load(struct iris_core *core, const char *fwname)
++static int iris_direct_load(struct iris_core *core)
 +{
 +	struct platform_device_info info = { 0 };
++	const struct iris_firmware_desc *desc;
 +	const struct firmware *fw;
++	const char *fwname;
 +	struct platform_device *pdev;
 +	struct iommu_domain *domain;
 +	struct device_node *np;
@@ -132,9 +137,11 @@ index ea9654dd6..95f6d5417 100644
 +		goto cleanup;
 +	}
 +	core->direct_fw_domain = domain;
-+	ret = request_firmware(&fw, fwname, core->dev);
-+	if (ret)
++	fw = iris_load_firmware(core, &fwname, &desc);
++	if (IS_ERR(fw)) {
++		ret = PTR_ERR(fw);
 +		goto cleanup;
++	}
 +	size = qcom_mdt_get_size(fw);
 +	if (size <= 0 || size > resource_size(&res) || resource_size(&res) > (6 * SZ_1M)) {
 +		ret = -EINVAL;
@@ -146,8 +153,11 @@ index ea9654dd6..95f6d5417 100644
 +		ret = -ENOMEM;
 +		goto release_fw;
 +	}
++	memset(mem, 0, resource_size(&res));
 +	ret = qcom_mdt_load_no_init(core->dev, fw, fwname, mem,
 +				    res.start, resource_size(&res), NULL);
++	if (!ret)
++		iris_detect_firmware(core, fwname, mem, resource_size(&res), desc);
 +	memunmap(mem);
 +	if (ret)
 +		goto release_fw;
@@ -169,20 +179,20 @@ index ea9654dd6..95f6d5417 100644
 +	return ret;
 +}
 +
- static int iris_load_fw_to_memory(struct iris_core *core, const char *fw_name)
+ static int iris_load_fw_to_memory(struct iris_core *core)
  {
- 	const struct firmware *firmware = NULL;
-@@ -75,6 +206,9 @@ int iris_fw_load(struct iris_core *core)
- 	if (ret)
- 		fwpath = core->iris_firmware_desc->fwname;
+ 	const struct iris_firmware_desc *desc = NULL;
+@@ -227,6 +365,9 @@ int iris_fw_load(struct iris_core *core)
+ 	const struct tz_cp_config *cp_config;
+ 	int i, ret;
  
 +	if (firmware_direct)
-+		return iris_direct_load(core, fwpath);
++		return iris_direct_load(core);
 +
- 	ret = iris_load_fw_to_memory(core, fwpath);
+ 	ret = iris_load_fw_to_memory(core);
  	if (ret) {
- 		dev_err(core->dev, "firmware download failed\n");
-@@ -105,10 +239,20 @@ int iris_fw_load(struct iris_core *core)
+ 		dev_err(core->dev, "firmware download failed %d\n", ret);
+@@ -257,10 +398,20 @@ int iris_fw_load(struct iris_core *core)
  
  int iris_fw_unload(struct iris_core *core)
  {
@@ -203,5 +213,3 @@ index ea9654dd6..95f6d5417 100644
 +
  	return qcom_pas_set_remote_state(resume, 0);
  }
--- 
-2.56.0

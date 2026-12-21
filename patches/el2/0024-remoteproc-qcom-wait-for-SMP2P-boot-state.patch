@@ -23,23 +23,14 @@ without assuming that a delay alone makes the remote processor ready.
 
 Signed-off-by: zhzy0077 <zhzy0077@users.noreply.github.com>
 ---
+ drivers/remoteproc/qcom_q6v5_pas.c | 37 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 36 insertions(+), 1 deletion(-)
+
 diff --git a/drivers/remoteproc/qcom_q6v5_pas.c b/drivers/remoteproc/qcom_q6v5_pas.c
-index 635a44a..335d945 100644
+index 31f78b9..558c1d8 100644
 --- a/drivers/remoteproc/qcom_q6v5_pas.c
 +++ b/drivers/remoteproc/qcom_q6v5_pas.c
-@@ -1,98 +1,101 @@
- // SPDX-License-Identifier: GPL-2.0-only
- /*
-  * Qualcomm Peripheral Authentication Service remoteproc driver
-  *
-  * Copyright (C) 2016 Linaro Ltd
-  * Copyright (C) 2014 Sony Mobile Communications AB
-  * Copyright (c) 2012-2013, The Linux Foundation. All rights reserved.
-  */
- 
- #include <linux/clk.h>
- #include <linux/delay.h>
- #include <linux/firmware.h>
+@@ -14,6 +14,7 @@
  #include <linux/interrupt.h>
  #include <linux/iommu.h>
  #include <linux/kernel.h>
@@ -47,23 +38,7 @@ index 635a44a..335d945 100644
  #include <linux/module.h>
  #include <linux/of.h>
  #include <linux/of_address.h>
- #include <linux/of_platform.h>
- #include <linux/of_reserved_mem.h>
- #include <linux/platform_device.h>
- #include <linux/pm_domain.h>
- #include <linux/pm_runtime.h>
- #include <linux/firmware/qcom/qcom_pas.h>
- #include <linux/firmware/qcom/qcom_scm.h>
- #include <linux/regulator/consumer.h>
- #include <linux/remoteproc.h>
- #include <linux/soc/qcom/mdt_loader.h>
- #include <linux/soc/qcom/smem.h>
- #include <linux/soc/qcom/smem_state.h>
- 
- #include "qcom_common.h"
- #include "qcom_pil_info.h"
- #include "qcom_q6v5.h"
- #include "remoteproc_internal.h"
+@@ -40,6 +41,8 @@
  
  #define QCOM_PAS_DECRYPT_SHUTDOWN_DELAY_MS	100
  
@@ -71,123 +46,9 @@ index 635a44a..335d945 100644
 +
  #define MAX_ASSIGN_COUNT 3
  
- struct qcom_pas_data {
- 	int crash_reason_smem;
- 	const char *firmware_name;
- 	const char *dtb_firmware_name;
- 	int pas_id;
- 	int dtb_pas_id;
- 	int lite_pas_id;
- 	int lite_dtb_pas_id;
- 	unsigned int minidump_id;
- 	bool auto_boot;
- 	bool decrypt_shutdown;
- 
- 	char **proxy_pd_names;
- 
- 	const char *load_state;
- 	const char *ssr_name;
- 	const char *sysmon_name;
- 	int ssctl_id;
- 	unsigned int smem_host_id;
- 
- 	int region_assign_idx;
- 	int region_assign_count;
- 	bool region_assign_shared;
- 	int region_assign_vmid;
- 	bool early_boot;
- 	bool needs_tzmem;
- };
- 
- struct qcom_pas {
- 	struct device *dev;
- 	struct rproc *rproc;
- 
- 	struct qcom_q6v5 q6v5;
- 
- 	struct clk *xo;
- 	struct clk *aggre2_clk;
- 
- 	struct regulator *cx_supply;
- 	struct regulator *px_supply;
- 
- 	struct device *proxy_pds[3];
- 
- 	int proxy_pd_count;
- 
- 	const char *dtb_firmware_name;
- 	int pas_id;
- 	int dtb_pas_id;
- 	int lite_pas_id;
- 	int lite_dtb_pas_id;
- 	unsigned int minidump_id;
- 	int crash_reason_smem;
- 	unsigned int smem_host_id;
- 	bool decrypt_shutdown;
- 	const char *info_name;
- 
- 	const struct firmware *firmware;
- 	const struct firmware *dtb_firmware;
- 
-@@ -769,126 +772,158 @@ static int qcom_pas_assign_memory_region(struct qcom_pas *pas)
- 		ret = of_reserved_mem_region_to_resource(pas->dev->of_node,
- 							 pas->region_assign_idx + offset,
- 							 &res);
- 		if (ret) {
- 			dev_err(pas->dev, "unable to resolve shareable memory-region index %d\n",
- 				offset);
- 			return ret;
- 		}
- 
- 		if (pas->region_assign_shared)  {
- 			perm[0].vmid = QCOM_SCM_VMID_HLOS;
- 			perm[0].perm = QCOM_SCM_PERM_RW;
- 			perm[1].vmid = pas->region_assign_vmid;
- 			perm[1].perm = QCOM_SCM_PERM_RW;
- 			perm_size = 2;
- 		} else {
- 			perm[0].vmid = pas->region_assign_vmid;
- 			perm[0].perm = QCOM_SCM_PERM_RW;
- 			perm_size = 1;
- 		}
- 
- 		pas->region_assign_phys[offset] = res.start;
- 		pas->region_assign_size[offset] = resource_size(&res);
- 		pas->region_assign_owners[offset] = BIT(QCOM_SCM_VMID_HLOS);
- 
- 		ret = qcom_scm_assign_mem(pas->region_assign_phys[offset],
- 					  pas->region_assign_size[offset],
- 					  &pas->region_assign_owners[offset],
- 					  perm, perm_size);
- 		if (ret < 0) {
- 			dev_err(pas->dev, "assign memory %d failed\n", offset);
- 			return ret;
- 		}
- 	}
- 
+ /**
+@@ -911,12 +914,44 @@ static int qcom_pas_setup_tmd(struct qcom_pas *pas, const struct qcom_pas_data *
  	return 0;
- }
- 
- static void qcom_pas_unassign_memory_region(struct qcom_pas *pas)
- {
- 	struct qcom_scm_vmperm perm;
- 	int offset;
- 	int ret;
- 
- 	if (!pas->region_assign_idx || pas->region_assign_shared)
- 		return;
- 
- 	for (offset = 0; offset < pas->region_assign_count; ++offset) {
- 		perm.vmid = QCOM_SCM_VMID_HLOS;
- 		perm.perm = QCOM_SCM_PERM_RW;
- 
- 		ret = qcom_scm_assign_mem(pas->region_assign_phys[offset],
- 					  pas->region_assign_size[offset],
- 					  &pas->region_assign_owners[offset],
- 					  &perm, 1);
- 		if (ret < 0)
- 			dev_err(pas->dev, "unassign memory %d failed\n", offset);
- 	}
  }
  
 +static int qcom_pas_read_boot_state(struct qcom_pas *pas)
@@ -232,62 +93,3 @@ index 635a44a..335d945 100644
  	if (rproc->ops->start) {
  		/* Reset-capable devices can still use their normal boot path. */
  		if (ret)
- 			dev_warn(pas->dev,
- 				 "SMP2P read failed: %d; reset-capable boot retained\n", ret);
- 		return 0;
- 	}
- 
- 	if (ret || rproc->state == RPROC_OFFLINE) {
- 		dev_err(pas->dev,
- 			"EL2 attach rejected: state=%u smp2p_ret=%d probe_ret=%d ready_seen=%u; reset unavailable\n",
- 			rproc->state, ret, ret ? ret : -ENODEV,
- 			completion_done(&pas->q6v5.start_done));
- 		/* Leave the device unbound; do not report a successful probe. */
- 		return ret ? ret : -ENODEV;
- 	}
- 
- 	dev_info(pas->dev, "EL2 attach accepted: state=%u ready_seen=%u\n",
- 		 rproc->state, completion_done(&pas->q6v5.start_done));
- 	return 0;
- }
- 
- 
- static int qcom_pas_probe(struct platform_device *pdev)
- {
- 	const struct qcom_pas_data *desc;
- 	struct qcom_pas *pas;
- 	struct rproc *rproc;
- 	struct device_node *node;
- 	const char *fw_name, *dtb_fw_name = NULL;
- 	const struct rproc_ops *ops = &qcom_pas_ops;
- 	int ret;
- 
- 	desc = of_device_get_match_data(&pdev->dev);
- 	if (!desc)
- 		return -EINVAL;
- 
- 	if (!qcom_pas_is_available())
- 		return -EPROBE_DEFER;
- 
- 	fw_name = desc->firmware_name;
- 	ret = of_property_read_string(pdev->dev.of_node, "firmware-name",
- 				      &fw_name);
- 	if (ret < 0 && ret != -EINVAL)
- 		return ret;
- 
- 	if (desc->dtb_firmware_name) {
- 		dtb_fw_name = desc->dtb_firmware_name;
- 		ret = of_property_read_string_index(pdev->dev.of_node, "firmware-name", 1,
- 						    &dtb_fw_name);
- 		if (ret < 0 && ret != -EINVAL)
- 			return ret;
- 	}
- 
- 	if (desc->minidump_id)
- 		ops = &qcom_pas_minidump_ops;
- 
- 	if (device_property_read_bool(&pdev->dev, "qcom,broken-reset"))
- 		ops = &qcom_pas_ops_no_reset;
- 
--- 
-2.56.0

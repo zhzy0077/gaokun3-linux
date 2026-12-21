@@ -7,6 +7,12 @@ state, handle empty Gen1 EOS, quiesce teardown IRQs and replace scratch buffers
 when restarting a decoder. These changes apply independently of EL2 firmware boot.
 
 ---
+ drivers/media/platform/qcom/iris/iris_common.c       |  3 ++-
+ drivers/media/platform/qcom/iris/iris_core.c         |  6 ++++++
+ .../platform/qcom/iris/iris_hfi_gen1_response.c      |  5 ++++-
+ drivers/media/platform/qcom/iris/iris_vdec.c         | 20 ++++++++------------
+ 4 files changed, 20 insertions(+), 14 deletions(-)
+
 diff --git a/drivers/media/platform/qcom/iris/iris_common.c b/drivers/media/platform/qcom/iris/iris_common.c
 index 2583656..b6c1112 100644
 --- a/drivers/media/platform/qcom/iris/iris_common.c
@@ -29,7 +35,7 @@ index 2583656..b6c1112 100644
  	return iris_inst_change_sub_state(inst, clear_sub_state, 0);
  }
 diff --git a/drivers/media/platform/qcom/iris/iris_core.c b/drivers/media/platform/qcom/iris/iris_core.c
-index 8c335db..ad066df 100644
+index d558475..47d8cb6 100644
 --- a/drivers/media/platform/qcom/iris/iris_core.c
 +++ b/drivers/media/platform/qcom/iris/iris_core.c
 @@ -5,6 +5,8 @@
@@ -39,9 +45,9 @@ index 8c335db..ad066df 100644
 +#include <linux/interrupt.h>
 +
  #include "iris_core.h"
+ #include "iris_ctrls.h"
  #include "iris_firmware.h"
- #include "iris_state.h"
-@@ -16,6 +18,8 @@ void iris_core_deinit(struct iris_core *core)
+@@ -17,6 +19,8 @@ void iris_core_deinit(struct iris_core *core)
  
  	ret = pm_runtime_resume_and_get(core->dev);
  
@@ -50,7 +56,7 @@ index 8c335db..ad066df 100644
  	mutex_lock(&core->lock);
  	if (core->state != IRIS_CORE_DEINIT) {
  		iris_fw_unload(core);
-@@ -27,6 +31,8 @@ void iris_core_deinit(struct iris_core *core)
+@@ -28,6 +32,8 @@ void iris_core_deinit(struct iris_core *core)
  		core->state = IRIS_CORE_DEINIT;
  	}
  	mutex_unlock(&core->lock);
@@ -60,7 +66,7 @@ index 8c335db..ad066df 100644
  	if (!ret)
  		pm_runtime_put_sync(core->dev);
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
-index bfd7495..f15b35b 100644
+index ffa9813..7d53196 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_response.c
 @@ -424,6 +424,7 @@ static void iris_hfi_gen1_session_ftb_done(struct iris_inst *inst, void *packet)
@@ -83,10 +89,10 @@ index bfd7495..f15b35b 100644
  
  	buf->flags |= flags;
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index 9e228b7..bff3169 100644
+index 0dd33ff..d7dc255 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -370,17 +370,8 @@ int iris_vdec_streamon_input(struct iris_inst *inst)
+@@ -378,17 +378,8 @@ int iris_vdec_streamon_input(struct iris_inst *inst)
  	if (ret)
  		return ret;
  
@@ -106,7 +112,7 @@ index 9e228b7..bff3169 100644
  	if (ret)
  		return ret;
  
-@@ -526,7 +517,12 @@ int iris_vdec_start_cmd(struct iris_inst *inst)
+@@ -534,7 +525,12 @@ int iris_vdec_start_cmd(struct iris_inst *inst)
  		return -EBUSY;
  	}
  
@@ -120,5 +126,3 @@ index 9e228b7..bff3169 100644
  }
  
  int iris_vdec_stop_cmd(struct iris_inst *inst)
--- 
-2.56.0
